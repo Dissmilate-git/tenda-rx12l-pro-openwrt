@@ -81,19 +81,32 @@ jobs:
           name: build-logs-25.12
           path: openwrt/make.log
 
+      
       - name: Copy firmware to releases
         if: success()
         run: |
           mkdir -p releases
-          FIRMFILE=$(find openwrt/bin/targets/mediatek/filogic -name "*tenda*rx12l*" 2>/dev/null | head 1)
-          if [ -n "$FIRMFILE" ]; then
-            cp "$FIRMFILE" releases/
-            echo "Copied: $FIRMFILE"
-          else
-            echo "ERROR: Firmware file not found!"
-            find openwrt/bin -name "*.bin" -type f | head -10
+
+          INITRAMFS="openwrt/bin/targets/mediatek/filogic/openwrt-mediatek-filogic-tenda_rx12l-pro-initramfs-kernel.bin"
+          SYSUPGRADE="openwrt/bin/targets/mediatek/filogic/openwrt-mediatek-filogic-tenda_rx12l-pro-squashfs-sysupgrade.bin"
+
+          if [ ! -f "$INITRAMFS" ]; then
+            echo "ERROR: Initramfs firmware not found!"
+            find openwrt/bin -name "*.bin" -type f
             exit 1
           fi
+
+          if [ ! -f "$SYSUPGRADE" ]; then
+            echo "ERROR: Sysupgrade firmware not found!"
+            find openwrt/bin -name "*.bin" -type f
+            exit 1
+          fi
+
+          cp "$INITRAMFS" releases/
+          cp "$SYSUPGRADE" releases/
+
+          echo "Firmware copied successfully:"
+          ls -lh releases/
 
       - name: Upload artifacts
         if: success()
